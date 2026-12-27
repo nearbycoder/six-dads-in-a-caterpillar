@@ -1,0 +1,235 @@
+import { withSite, audit, shot, until } from './browser-kit.mjs';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+
+async function testHome(browser, name, url, phone) {
+  const p = await browser.newPage({
+    viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+    hasTouch: phone,
+    deviceScaleFactor: phone ? 2 : 1,
+    reducedMotion: 'reduce',
+  });
+  const check = audit(p);
+  const tag = phone ? 'phone' : 'desktop';
+  const click = async (selector) => p.locator(selector).first()[phone ? 'tap' : 'click']();
+  await p.goto(url);
+  await p.waitForSelector('.dots button', { state: 'attached' });
+  await p.evaluate(async () => {
+    await document.fonts.ready;
+    await document.getElementById('running').decode();
+  });
+  await shot(p, name, 'site-' + tag);
+  const width = () => p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+  assert.equal(...(await width()));
+  if (phone) {
+    await click('.menu');
+    assert.equal(await p.locator('#links').isVisible(), true);
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('#links').isVisible(), false);
+  }
+  assert.equal(await p.locator('.primary').first().getAttribute('href'), 'play/');
+  await click('#shutter');
+  assert.equal(await p.locator('#counter').textContent(), '02');
+  await click('.trailer');
+  const running = () =>
+    p
+      .locator('video')
+      .evaluate((v) => [
+        v.paused,
+        v.currentTime,
+        v.duration,
+        v.videoWidth,
+        v.videoHeight,
+        v.textTracks.length,
+      ]);
+  await p.waitForFunction(() => document.querySelector('video').currentTime > 0.15);
+  const [paused, , duration, w, h, n] = await running();
+  assert.deepEqual([paused, w, h, n], [false, 1280, 720, 1]);
+  assert.ok(Math.abs(duration - 43) < 0.1);
+  await p.waitForFunction(() => document.querySelector('video').textTracks[0].cues?.length === 13);
+  await p.locator('video').evaluate((v) => {
+    v.currentTime = 25.2;
+  });
+  await p.waitForFunction(() =>
+    /half seconds/.test(document.querySelector('video').textTracks[0].activeCues?.[0]?.text || ''),
+  );
+  await shot(p, name, 'cinema-' + tag);
+  await click('summary');
+  assert.equal(await p.locator('details[open]').count(), 1);
+  if (phone) await click('#cinema .close');
+  else await p.keyboard.press('Escape');
+  await p.waitForFunction(() => document.querySelector('video').paused);
+  for (const [i, file] of ['wave', 'cake', 'roof', 'lights', 'slide'].entries()) {
+    if (i > 0) await click('#next');
+    await p.evaluate(() => document.getElementById('scene').decode());
+    assert.equal(await p.locator('#scene').getAttribute('src'), 'media/' + file + '.webp');
+    await click('#enlarge');
+    const pic = p.locator('#lightbox img');
+    await pic.evaluate((img) => img.decode());
+    assert.equal(await pic.evaluate((img) => img.naturalWidth), 1600);
+    if (i === 4) {
+      await p.keyboard.press('ArrowRight');
+      assert.equal(await pic.getAttribute('src'), 'media/wave.jpg');
+    }
+    await click('#lightbox .close');
+  }
+  for (const [method, control] of [
+    ['keys', 'Space'],
+    ['touch', 'Brake'],
+    ['pad', 'X + B'],
+    ['pointer', 'Left click'],
+  ]) {
+    await click('[data-input="' + method + '"]');
+    assert.ok((await p.locator('#guide').textContent()).includes(control));
+  }
+  await click('#pip');
+  await p.waitForFunction(() => document.getElementById('pip').getAttribute('aria-pressed') === 'true');
+  await click('#pip');
+  for (let id = 0; id < 6; id++) {
+    await click('[data-dad="' + id + '"]');
+    const words = await p.locator('#quote').textContent();
+    assert.ok(words.includes(['Bruno', 'Dev', 'Kit', 'Rafi', 'Gus', 'Len'][id]));
+    if (id === 3) assert.match(words, /a sign/);
+  }
+  await p.waitForFunction(() => {
+    const canvas = document.getElementById('crew');
+    return canvas
+      .getContext('2d')
+      .getImageData(0, 0, canvas.width, canvas.height)
+      .data.some((v) => v !== 0);
+  });
+  const crew = () => p.locator('#crew').evaluate((c) => c.toDataURL().slice(-6000));
+  const before = await crew();
+  await click('#test-hop');
+  await p.waitForTimeout(421);
+  assert.notEqual(before, await crew());
+  await click('.tape');
+  assert.ok((await p.locator('#decision').textContent()).includes('4.80 m'));
+  await p.locator('.tape').focus();
+  await p.keyboard.press('Enter');
+  assert.match(await p.locator('#decision').textContent(), /20 cm/);
+  await shot(p, name, 'ruling-' + tag);
+  await click('.sign-up .primary');
+  await until(p, 'title');
+  assert.equal(p.url(), url + 'play/');
+  await click('#home');
+  await p.waitForURL(url);
+  check();
+  await p.close();
+  console.log('  ' + tag + ': gallery, voice, demo, tape, trailer, VTT, play and return passed');
+}
+
+// Run on a different origin and port, with storage refused in the iframe.
+// This also proves media is readable across origins. Merely seeing the
+// poster or a successful HEAD response would not prove that.
+async function embedded(browser, name, url) {
+  const p = await browser.newPage({ viewport: { width: 1190, height: 820 }, reducedMotion: 'reduce' });
+  const check = audit(p);
+  const html =
+    '<!doctype html><title>Cross-origin QA</title><body style="margin:0;height:1700px">' +
+    '<iframe width="1024" height="650" allow="gamepad; fullscreen" src="' +
+    url +
+    'play/"></iframe>' +
+    '<video crossorigin="anonymous" preload="none" controls playsinline width="600" src="' +
+    url +
+    'media/trailer.mp4">' +
+    '<track src="' +
+    url +
+    'media/trailer.vtt" kind="captions" srclang="en" default></video>' +
+    '<button>Play test</button><script>document.querySelector("button").onclick=async()=>{' +
+    'document.querySelector("video").textTracks[0].mode="showing";' +
+    'const video=document.querySelector("video"),ctx=window.audio=new AudioContext(),an=window.analyser=ctx.createAnalyser();' +
+    'ctx.createMediaElementSource(video).connect(an);an.connect(ctx.destination);' +
+    'await ctx.resume();await video.play();}</script></body>';
+  const host = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html;charset=utf-8' });
+    res.end(html);
+  });
+  await new Promise((ok) => host.listen(0, '127.0.0.1', ok));
+  host.unref();
+  const source = 'http://127.0.0.1:' + host.address().port + '/';
+  await p.addInitScript(() => {
+    if (window === window.top) return;
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Storage off', 'SecurityError');
+      },
+    });
+    const Native = window.AudioContext;
+    window.AudioContext = class extends Native {
+      constructor(...args) {
+        super(...args);
+        window.audio = this;
+        window.analyser = this.createAnalyser();
+      }
+      createDynamicsCompressor() {
+        const out = super.createDynamicsCompressor();
+        out.connect(window.analyser);
+        return out;
+      }
+    };
+  });
+  await p.goto(source);
+  host.close();
+  const child = p.frames().find((f) => f.url().startsWith(url));
+  assert.ok(child, 'Race must have an actual iframe document');
+  await child.locator('#start').waitFor();
+  // A selector click may scroll an iframe's parent to its target. Use
+  // the actual screen position so scroll checks measure the game alone.
+  const hit = await child.locator('#start').boundingBox();
+  await p.mouse.click(hit.x + hit.width / 2, hit.y + hit.height / 2);
+  await p.keyboard.down('d');
+  await p.keyboard.down('Space');
+  const nonzero = () => {
+    if (!window.analyser) return false;
+    const a = new Uint8Array(window.analyser.fftSize);
+    window.analyser.getByteTimeDomainData(a);
+    return a.some((v) => Math.abs(v - 128) > 2);
+  };
+  await child.waitForFunction(nonzero, null, { timeout: 12000 });
+  await p.keyboard.up('Space');
+  await p.waitForTimeout(350);
+  await p.keyboard.up('d');
+  assert.equal(await p.evaluate(() => window.scrollY), 0);
+  await p.keyboard.press('p');
+  await child.locator('#resume').waitFor();
+  assert.ok(await child.locator('#volatile').isVisible());
+  await child.waitForFunction(() => window.audio.state === 'suspended');
+  await p.locator('iframe').evaluate((el) => {
+    el.width = '390';
+    el.height = '700';
+  });
+  await child.locator('#resume').click();
+  await child.waitForFunction(() => window.innerWidth === 390 && window.audio.state === 'running');
+  await p.keyboard.press('p');
+  await p.locator('button').click();
+  await p.waitForFunction(nonzero, null, { timeout: 12000 });
+  await p.waitForFunction(() => document.querySelector('track').readyState === 2);
+  const stats = await p.evaluate(async () => {
+    const video = document.querySelector('video');
+    video.pause();
+    const seeked = new Promise((resolve) => (video.onseeked = resolve));
+    video.currentTime = 22.47;
+    await seeked;
+    const canvas = document.createElement('canvas');
+    canvas.width = 100;
+    canvas.height = 60;
+    const c = canvas.getContext('2d');
+    c.drawImage(video, 0, 0, 100, 60);
+    const pixels = c.getImageData(0, 0, 100, 60).data;
+    const frames = Array.from(new Set(pixels)).length;
+    return [frames, video.textTracks[0].cues.length, video.videoWidth, video.videoHeight];
+  });
+  assert.ok(stats[0] > 120, 'Video frame must contain a decoded image');
+  assert.deepEqual(stats.slice(1), [13, 1280, 720]);
+  check();
+  await p.close();
+  console.log('  Separate origin: frame focus, storage denied, resize, audio, H.264 seek and 13 cues passed');
+}
+await withSite(async (browser, name, url) => {
+  if (!process.env.EMBED_ONLY) {
+    await testHome(browser, name, url, false);
+    await testHome(browser, name, url, true);
+  }
+  await embedded(browser, name, url);
+});

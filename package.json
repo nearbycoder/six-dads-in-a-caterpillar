@@ -1,0 +1,41 @@
+{
+  "name": "six-dads-in-a-caterpillar",
+  "version": "1.0.0",
+  "description": "A field day disaster in six parts. One player, twelve shoes, one very long jump.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "bash scripts/blood.sh build",
+    "test": "bash scripts/blood.sh test && node --test tests/*.test.mjs",
+    "check": "bash scripts/blood.sh check && bash scripts/blood.sh lint",
+    "serve": "node scripts/serve.mjs",
+    "package:web": "bash scripts/package.sh",
+    "qa": "node tests/browser.mjs",
+    "art": "node scripts/art.mjs",
+    "stills": "node scripts/capture.mjs && node scripts/prints.mjs",
+    "trailer": "node scripts/capture.mjs --video && node scripts/mix.mjs",
+    "qa:site": "node tests/site.mjs",
+    "qa:layout": "node tests/layout.mjs",
+    "qa:media": "node tests/media.mjs",
+    "qa:a11y": "node tests/a11y.mjs",
+    "qa:files": "node tests/files.mjs",
+    "qa:all": "npm test && npm run qa:files && npm run qa:media && npm run qa && npm run qa:site && npm run qa:layout && npm run qa:a11y",
+    "format": "prettier --write 'scripts/*.mjs' 'site/**/*.{js,css,html}' 'tests/*.mjs' package.json",
+    "format:check": "prettier --check 'scripts/*.mjs' 'site/**/*.{js,css,html}' 'tests/*.mjs' package.json"
+  },
+  "devDependencies": {
+    "@fontsource-variable/nunito": "6.0.1",
+    "@fontsource/kalam": "6.0.0",
+    "@fontsource/lilita-one": "6.0.0",
+    "axe-core": "4.14.1",
+    "playwright": "1.66.1",
+    "prettier": "3.7.4",
+    "sharp": "0.35.6"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 110,
+    "htmlWhitespaceSensitivity": "css"
+  }
+}

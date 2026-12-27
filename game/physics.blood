@@ -1,0 +1,265 @@
+namespace race
+
+// A leader tries to jog exactly one link every half second. The other
+// five try to match the velocity of the seam in front of them, corrected
+// for stretch. Both taut and compressed cloth feed force back upstream.
+priv fn move_feet(mut s: Race, keys: i32) {
+    let rest = LINK - 38.0 * s.bunch
+    let speed = if down(keys, DRIVE) { JOG } else { 0.0 }
+    if s.brake > 0 {
+        speed = if s.brake > 35 && !down(keys, DRIVE) && s.anchor == 0 { -98.0 } else { 0.0 }
+    }
+    if speed > 0.0 { speed -= s.drag }
+    let tension: [f64; 6] = [0.0; 6]
+    for i in 1..COUNT {
+        let front = s.dads[i - 1]
+        let d = s.dads[i]
+        let dx = front.x - d.x
+        let dy = abs(front.y - d.y)
+        let pull = clamp((dx - rest - 8.0) * 0.45, 0.0, 34.0)
+        tension[i - 1] -= pull
+        if d.jam > 0 || d.limp > 0 { tension[i - 1] -= clamp(dy * 0.07, 2.0, 14.0) }
+        if dx < 65.0 { tension[i - 1] += (65.0 - dx) * 0.49 }
+    }
+    for i in 0..COUNT {
+        let d = s.dads[i]
+        let desired = speed + s.kick
+        if i > 0 {
+            let prev = s.dads[i - 1]
+            let gap = prev.x - d.x
+            desired = prev.vx + (gap - rest) * 7.8
+            desired = clamp(desired, -310.0, 335.0)
+        }
+        let grip = if i == 0 {
+            if s.brake > 0 { 0.235 } else if d.air > 0 { 0.058 } else { 0.095 }
+        } else { 0.205 }
+        d.vx += (desired - d.vx) * grip + tension[i]
+        if i > 0 {
+            let gap = s.dads[i - 1].x - d.x
+            if gap < 54.0 && d.vx > s.dads[i - 1].vx { d.vx = s.dads[i - 1].vx }
+        }
+        if i + 1 < COUNT {
+            let gap = d.x - s.dads[i + 1].x
+            if gap > 133.0 && d.vx > s.dads[i + 1].vx { d.vx = s.dads[i + 1].vx }
+        }
+        s.dads[i] = d
+    }
+}
+
+priv fn step_dad(mut s: Race, index: u64, keys: i32) {
+    let d = s.dads[index]
+    let old_x = d.x
+    let old_y = d.y
+    let x = clamp(d.x + d.vx / HZ, -720.0, FINISH + 610.0)
+    if index == 0 && x < -135.0 { x = -135.0 }
+    let floor = support(x)
+    if d.air > 0 {
+        d.vy -= GRAVITY / HZ
+        d.y += d.vy / HZ
+        d.air += 1
+        if d.hang > 0 { d.hang -= 1 }
+    }
+    let hit: i32 = -1
+    let wall: i32 = -1
+    for j in 0..COURSE.len() {
+        let p = COURSE[j]
+        if p.x > x + 26.0 { break }
+        if x - 26.0 > p.x + p.w { continue }
+        let height = top(p)
+        if bar(p) {
+            let reach = if p.kind == ARCH { 16.0 } else { 19.0 }
+            let squat = if index == 0 { s.charge.to_f64() * 0.38 } else { 0.0 }
+            if x + reach > p.x && x - reach < p.x + p.w && d.y + HEAD - squat > height {
+                d.y = height - HEAD
+                d.vy = -175.0
+                d.bumps += 1
+                hit = j.to_i32()
+                break
+            }
+        } else if x + BOOT >= p.x && x - BOOT <= p.x + p.w {
+            if p.kind == NOODLE {
+                if d.y < height && (s.noodle_age == 0 || s.noodle != j.to_i32()) {
+                    hit = j.to_i32()
+                    break
+                }
+            } else if old_y < height - 4.0 && d.y < height - 4.0 {
+                // A vertical lip can be braced against. Climbing still
+                // needs an actual jump. Do not snap feet to a high floor.
+                let forward = old_x < p.x
+                x = if forward { p.x - BOOT - 0.01 } else { p.x + p.w + BOOT + 0.01 }
+                wall = j.to_i32()
+                floor = support(x)
+                break
+            }
+        }
+    }
+    d.x = x
+    if wall >= 0 {
+        let caught = d.vx > 112.0 && d.vy <= 0.0 && d.jam == 0
+        d.vx = 0.0
+        d.jam += 1
+        let shield = down(keys, BRAKE) || down(keys, BUNCH) || s.charge > 0
+        let prop = COURSE[wall.to_u64()]
+        if caught && !shield && prop.kind == BALE && d.due == 0 {
+            hit = wall
+        }
+        if index > 0 && s.dads[index - 1].x - d.x > 119.0 && d.due == 0 && d.vy <= 0.0 {
+            d.stress += 1
+            if d.stress > 38 && !shield && down(keys, DRIVE) { hit = wall }
+        } else {
+            d.stress = 0
+        }
+    } else {
+        d.jam = 0
+        d.stress = 0
+    }
+    if hit < 0 {
+        if d.air == 0 && d.y > floor + 3.0 {
+            d.air = 1
+            d.hang = 8
+            d.vy = 0.0
+        }
+        if d.air == 0 || (d.y <= floor && d.vy <= 0.0) {
+            if d.air > 0 {
+                d.landings += 1
+                // A high hop shaves distance off every subsequent landing.
+                let shock = clamp((d.launch - 403.0) * 0.22, 0.0, 52.0)
+                if d.vx > 0.0 { d.vx -= shock }
+                s.drag = clamp(s.drag + shock * 0.23, 0.0, 36.0)
+            }
+            d.air = 0
+            d.hang = 0
+            d.vy = 0.0
+            d.y = floor
+            d.launch = 0.0
+        }
+        if d.air == 0 { d.stride += abs(x - old_x) }
+    }
+    s.dads[index] = d
+    if hit >= 0 { trip(mut s, index, hit.to_u64()) }
+}
+
+priv fn run(mut s: Race, keys: i32) {
+    move_feet(mut s, keys)
+    for i in 0..COUNT {
+        step_dad(mut s, i, keys)
+        if s.mode != RUN { break }
+    }
+}
+
+priv fn trip(mut s: Race, index: u64, obstacle: u64) {
+    let p = COURSE[obstacle]
+    s.mode = TRIP
+    s.age = 0
+    s.reason = p.kind
+    s.trigger = obstacle.to_i32()
+    s.who = index.to_i32()
+    s.falls += 1
+    s.slipped = 1
+    s.streak = 0
+    s.grip = 0
+    s.kick = 0.0
+    s.rescue = 0
+    s.dads[index].limp = 1
+    if bar(p) { s.bonks += 1 }
+    if p.kind == NOODLE {
+        s.noodle_age = 158
+        s.noodle = obstacle.to_i32()
+    }
+    s.destination = p.x - 254.0
+    if p.kind == AWNING { s.destination -= 156.0 }
+    if p.kind == STEP || p.x > STANDS { s.destination = 8840.0 }
+    if p.kind == ARCH { s.destination = 6875.0 }
+    s.slide_speed = 0.0
+}
+
+// During a fall the release history keeps playing. Losing a turn in the
+// air is final. A hand on the brake AND a short suit will catch a lip.
+priv fn tumble(mut s: Race, keys: i32) {
+    let arch = s.reason == ARCH
+    let t = s.age
+    let braced = down(keys, BRAKE) && down(keys, BUNCH)
+    let front = s.dads[0].x
+    if s.mode == TRIP {
+        for i in 0..COUNT {
+            let d = s.dads[i]
+            let lag = abs(i.to_f64() - s.who.to_f64()) * 5.0
+            if t.to_f64() >= lag { d.limp += 1 }
+            d.vx *= 0.85
+            d.vy -= GRAVITY / HZ
+            d.y += d.vy / HZ
+            let y = support(d.x)
+            if d.y <= y {
+                d.y = y
+                d.vy = 0.0
+            }
+            s.dads[i] = d
+        }
+        if t >= 30 {
+            s.mode = SLIDE
+            if arch { s.on_chute = 1 }
+        }
+    } else {
+        let rate = if arch { 1230.0 } else if s.reason == STEP || front > STANDS { 804.0 } else { 566.0 }
+        let remaining = front - s.destination
+        let desired = clamp(remaining * 8.4, 135.0, rate)
+        s.slide_speed = approach(s.slide_speed, desired, 24.0)
+        if braced && (!arch || front < 11780.0) {
+            s.grip += 1
+            s.slide_speed *= 0.92
+        } else {
+            s.grip = 0
+        }
+        let dx = clamp(s.slide_speed / HZ, 0.0, remaining)
+        for i in 0..COUNT {
+            let d = s.dads[i]
+            d.limp += 1
+            let goal = front - dx - i.to_f64() * (94.0 - 32.0 * s.bunch)
+            d.x += clamp((goal - d.x) * 0.09 - dx * 0.91, -19.0, 11.0)
+            let ground = if arch { chute(d.x) } else { support(d.x) }
+            d.vy -= GRAVITY / HZ
+            d.y += d.vy / HZ
+            if d.y <= ground {
+                d.y = ground
+                d.vy = 0.0
+            }
+            d.vx = -s.slide_speed
+            s.dads[i] = d
+        }
+        if s.grip >= 30 || remaining <= 0.05 {
+            recover(mut s, s.grip >= 30 && remaining > 0.05)
+        }
+    }
+}
+
+priv fn recover(mut s: Race, saved: bool) {
+    if saved {
+        s.saved += 1
+        s.rescue = 165
+    }
+    for i in 0..COUNT {
+        let d = s.dads[i]
+        d.limp = 0
+        d.vx = 0.0
+        d.vy = 0.0
+        d.jam = 0
+        d.stress = 0
+        d.hang = 0
+        let y = support(d.x)
+        if d.y > y + 6.0 {
+            d.air = 1
+        } else {
+            d.y = y
+            d.air = 0
+        }
+        d.launch = 0.0
+        s.dads[i] = d
+    }
+    s.on_chute = 0
+    s.slide_speed = 0.0
+    s.mode = RUN
+    s.age = 0
+    s.brake = 0
+    s.grip = 0
+    s.drag = 0.0
+}

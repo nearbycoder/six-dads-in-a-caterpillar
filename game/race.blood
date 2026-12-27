@@ -1,0 +1,268 @@
+// Six Dads in a Caterpillar. The entire race lives here, including the
+// travelling impulses. No clocks, frame times, DOM objects or host calls.
+namespace race
+
+pub const COUNT: u64 = 6
+pub const HZ: f64 = 120.0
+pub const JOG: f64 = 200.0
+pub const GRAVITY: f64 = 1140.0
+pub const LINK: f64 = 100.0
+pub const CHARGE: i32 = 54
+pub const DELAY: u64 = 60
+pub const HISTORY: u64 = 301
+pub const DRIVE: i32 = 1
+pub const BRAKE: i32 = 2
+pub const HOP: i32 = 4
+pub const BUNCH: i32 = 8
+pub const RUN: i32 = 0
+pub const TRIP: i32 = 1
+pub const SLIDE: i32 = 2
+pub const PHOTO: i32 = 3
+
+@repr(C)
+pub struct Dad {
+    x: f64 = 0.0
+    y: f64 = 0.0
+    vx: f64 = 0.0
+    vy: f64 = 0.0
+    stride: f64 = 0.0
+    launch: f64 = 0.0
+    pending: f64 = 0.0
+    due: i32 = 0
+    air: i32 = 0
+    hang: i32 = 0
+    limp: i32 = 0
+    jam: i32 = 0
+    stress: i32 = 0
+    hops: i32 = 0
+    misses: i32 = 0
+    landings: i32 = 0
+    bumps: i32 = 0
+}
+
+@repr(C)
+pub struct Race {
+    tick: u64 = 0
+    dads: [Dad; 6] = [Dad {}, Dad {}, Dad {}, Dad {}, Dad {}, Dad {}]
+    impulses: [f64; 301] = [0.0; 301]
+    keys: i32 = 0
+    charge: i32 = 0
+    buffer: i32 = 0
+    impulse: f64 = 0.0
+    bunch: f64 = 0.0
+    kick: f64 = 0.0
+    drag: f64 = 0.0
+    mode: i32 = 0
+    age: i32 = 0
+    reason: i32 = 0
+    who: i32 = 0
+    trigger: i32 = -1
+    destination: f64 = 0.0
+    slide_speed: f64 = 0.0
+    grip: i32 = 0
+    brake: i32 = 0
+    anchor: i32 = 0
+    rescue: i32 = 0
+    falls: i32 = 0
+    bonks: i32 = 0
+    saved: i32 = 0
+    misses: i32 = 0
+    stage: i32 = 0
+    furthest: f64 = 0.0
+    bulbs: i32 = 0
+    best_bulbs: i32 = 0
+    waves: i32 = 0
+    clean: i32 = 0
+    streak: i32 = 0
+    best_streak: i32 = 0
+    slipped: i32 = 0
+    rebound: i32 = 0
+    noodle_age: i32 = 0
+    noodle: i32 = -1
+    on_chute: i32 = 0
+}
+
+priv fn reset(mut s: Race) {
+    s = Race {}
+    for i in 0..COUNT {
+        s.dads[i].x = -LINK * i.to_f64()
+    }
+}
+
+priv fn down(keys: i32, mask: i32) -> bool { (keys & mask) != 0 }
+
+priv fn grounded(d: Dad) -> bool { d.air == 0 && d.limp == 0 }
+
+priv fn jump(mut d: Dad, velocity: f64) {
+    d.launch = velocity
+    d.vy = velocity
+    d.air = 1
+    d.hang = 0
+    d.jam = 0
+    d.hops += 1
+}
+
+// The ring is a recording of lead takeoffs, never projected world positions.
+// Each link reads it exactly 60 ticks later, including during a collapse.
+// due/pending describe the nearest as-yet-unplayed note for the stripe.
+priv fn waves(mut s: Race, keys: i32) {
+    let slot = s.tick % HISTORY
+    s.impulses[slot] = 0.0
+    if s.mode == RUN {
+        if down(keys, HOP) {
+            if s.charge < CHARGE { s.charge += 1 }
+        } else if s.charge > 0 {
+            s.impulse = 362.0 + 223.0 * s.charge.to_f64() / CHARGE.to_f64()
+            s.buffer = 13
+            s.charge = 0
+        }
+        if s.buffer > 0 {
+            if grounded(s.dads[0]) || s.dads[0].hang > 0 {
+                let power = s.impulse + s.kick * 0.22
+                if s.kick > 62.0 { s.rebound += 1 }
+                jump(mut s.dads[0], power)
+                s.impulses[slot] = power
+                s.waves += 1
+                s.buffer = 0
+            } else {
+                s.buffer -= 1
+            }
+        }
+    } else {
+        s.charge = 0
+        s.buffer = 0
+    }
+    for i in 1..COUNT {
+        let delay = i * DELAY
+        let cursor = (slot + HISTORY - delay) % HISTORY
+        let power = s.impulses[cursor]
+        let d = s.dads[i]
+        if power > 0.0 {
+            if grounded(d) && s.mode == RUN {
+                jump(mut d, power)
+            } else {
+                d.misses += 1
+                s.misses += 1
+                s.slipped = 1
+            }
+            d.due = 0
+            d.pending = 0.0
+            // More than one hop may be on its way to this runner.
+            for j in 1..=delay {
+                let next = s.impulses[(cursor + j) % HISTORY]
+                if next > 0.0 {
+                    d.due = j.to_i32()
+                    d.pending = next
+                    break
+                }
+            }
+        } else if d.due > 0 {
+            d.due -= 1
+        } else if s.impulses[slot] > 0.0 {
+            d.due = delay.to_i32()
+            d.pending = s.impulses[slot]
+        }
+        s.dads[i] = d
+    }
+}
+
+// Digging the lead shoe into a stair lets all five seams store energy.
+// There is a short tolerance for releasing the brake before the string.
+priv fn stair_lip(x: f64) -> bool {
+    for p in COURSE {
+        if p.kind == STEP && x <= p.x - BOOT && x > p.x - BOOT - 22.0 { return true }
+    }
+    false
+}
+
+priv fn drawstring(mut s: Race, keys: i32) {
+    let tight = down(keys, BUNCH)
+    if !tight && down(s.keys, BUNCH) && s.mode == RUN {
+        // A spring stores more energy when the feet are actually together.
+        let span = s.dads[0].x - s.dads[5].x
+        let tension = clamp((500.0 - span) / 182.0, 0.0, 1.0)
+        let spring = if s.anchor >= 42 && s.charge > 36 { 520.0 } else { 170.0 }
+        s.kick = spring * tension * s.bunch
+    } else {
+        s.kick = approach(s.kick, 0.0, 2.45)
+    }
+    if tight && down(keys, BRAKE) && s.mode == RUN && grounded(s.dads[0]) && stair_lip(s.dads[0].x) {
+        if s.anchor < 70 { s.anchor += 1 }
+    } else if s.anchor > 3 {
+        s.anchor -= 3
+    } else {
+        s.anchor = 0
+    }
+    if tight {
+        s.bunch = approach(s.bunch, 1.0, 0.016)
+    } else {
+        s.bunch = approach(s.bunch, 0.0, 0.012)
+    }
+    if down(keys, BRAKE) {
+        if s.brake < 120 { s.brake += 1 }
+    } else {
+        s.brake = 0
+    }
+    s.drag = approach(s.drag, 0.0, 0.47)
+}
+
+priv fn update_score(mut s: Race) {
+    let front = s.dads[0].x
+    let rear = s.dads[5].x
+    if front > s.furthest { s.furthest = front }
+    s.stage = if front >= STANDS { 2 } else if front >= CAKE { 1 } else { 0 }
+    let lights: i32 = 0
+    for d in s.dads {
+        if d.x - BOOT >= FINISH { lights += 1 }
+    }
+    s.bulbs = lights
+    if lights > s.best_bulbs { s.best_bulbs = lights }
+    if lights == 6 && s.mode == RUN {
+        s.mode = PHOTO
+        s.age = 0
+    }
+    // Score an obstacle only after a clean passage of the entire suit.
+    let passed: i32 = 0
+    for p in COURSE {
+        if p.x + p.w + BOOT < rear && !bar(p) { passed += 1 }
+    }
+    if passed > s.clean {
+        s.clean = passed
+        if s.slipped == 0 {
+            s.streak += 1
+            if s.streak > s.best_streak { s.best_streak = s.streak }
+        } else {
+            s.streak = 0
+            s.slipped = 0
+        }
+    }
+}
+
+priv fn advance(mut s: Race, keys: i32) {
+    if s.mode == PHOTO { return }
+    s.tick += 1
+    s.age += 1
+    if s.rescue > 0 { s.rescue -= 1 }
+    if s.noodle_age > 0 { s.noodle_age -= 1 }
+    drawstring(mut s, keys)
+    waves(mut s, keys)
+    if s.mode == RUN {
+        run(mut s, keys)
+    } else {
+        tumble(mut s, keys)
+    }
+    update_score(mut s)
+    s.keys = keys
+}
+
+@export("race_size")
+pub fn bytes() -> i32 { std.mem.size_of<Race>().to_i32() }
+
+@export("race_init")
+pub fn init(mut s: Race) { reset(mut s) }
+
+@export("race_step")
+pub fn step(mut s: Race, keys: i32) -> i32 {
+    advance(mut s, keys)
+    s.mode
+}

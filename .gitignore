@@ -1,0 +1,9 @@
+.private/
+node_modules/
+.build/
+.cache/
+*.dat
+.env*
+playwright-report/
+test-results/
+.DS_Store

@@ -1,0 +1,62 @@
+// Stable numeric snapshot for the painter, sound director and tests.
+// Internal state stays inside Wasm. The host has no setter or teleport.
+namespace race
+
+@export("race_read")
+pub fn read(s: Race, mut o: [f64]) {
+    o[0] = s.tick.to_f64()
+    o[1] = s.mode.to_f64()
+    o[2] = s.age.to_f64()
+    o[3] = s.stage.to_f64()
+    o[4] = s.charge.to_f64() / CHARGE.to_f64()
+    o[5] = s.bunch
+    o[6] = s.kick
+    o[7] = s.reason.to_f64()
+    o[8] = s.who.to_f64()
+    o[9] = s.trigger.to_f64()
+    o[10] = s.grip.to_f64()
+    o[11] = s.rescue.to_f64()
+    o[12] = s.falls.to_f64()
+    o[13] = s.bonks.to_f64()
+    o[14] = s.saved.to_f64()
+    o[15] = s.misses.to_f64()
+    o[16] = s.furthest
+    o[17] = s.bulbs.to_f64()
+    o[18] = s.best_bulbs.to_f64()
+    o[19] = s.waves.to_f64()
+    o[20] = s.clean.to_f64()
+    o[21] = s.streak.to_f64()
+    o[22] = s.best_streak.to_f64()
+    o[23] = s.rebound.to_f64()
+    o[24] = s.noodle_age.to_f64()
+    o[25] = s.noodle.to_f64()
+    o[26] = s.on_chute.to_f64()
+    o[27] = s.slide_speed
+    o[28] = s.keys.to_f64()
+    o[29] = clamp((s.dads[5].x + 500.0) / (FINISH + BOOT + 500.0), 0.0, 1.0)
+    o[30] = s.destination
+    o[31] = s.brake.to_f64()
+    o[140] = s.anchor.to_f64()
+    for i in 0..COUNT {
+        let n = 32 + i * 18
+        let d = s.dads[i]
+        o[n] = d.x
+        o[n + 1] = d.y
+        o[n + 2] = d.vx
+        o[n + 3] = d.vy
+        o[n + 4] = d.stride
+        o[n + 5] = d.launch
+        o[n + 6] = d.due.to_f64()
+        o[n + 7] = d.pending
+        o[n + 8] = d.air.to_f64()
+        o[n + 9] = d.limp.to_f64()
+        o[n + 10] = d.jam.to_f64()
+        o[n + 11] = d.stress.to_f64()
+        o[n + 12] = d.hops.to_f64()
+        o[n + 13] = d.misses.to_f64()
+        o[n + 14] = d.landings.to_f64()
+        o[n + 15] = d.bumps.to_f64()
+        o[n + 16] = if s.on_chute == 1 { chute(d.x) } else { support(d.x) }
+        o[n + 17] = d.hang.to_f64()
+    }
+}

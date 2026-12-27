@@ -1,0 +1,134 @@
+// Distance is in field-day pixels. Positive Y points up from the start.
+// A property's h is measured from the track at its left edge. For beams
+// it is the underside, for everything else it is the top.
+namespace race
+
+pub const NOODLE: i32 = 1
+pub const BALE: i32 = 2
+pub const TABLE: i32 = 3
+pub const AWNING: i32 = 4
+pub const STEP: i32 = 5
+pub const ARCH: i32 = 6
+pub const CAKE: f64 = 4480.0
+pub const STANDS: f64 = 8880.0
+pub const FINISH: f64 = 12240.0
+pub const BOOT: f64 = 10.0
+pub const HEAD: f64 = 155.0
+
+@derive(Copy)
+pub struct Prop {
+    kind: i32
+    x: f64
+    w: f64
+    h: f64
+}
+
+// Flat landings at each narrow pair let the player catch a loose tail.
+// The final step is deliberately much closer to the arch than it looks.
+pub const COURSE: [Prop; 26] = [
+    Prop { kind: NOODLE, x: 480.0, w: 28.0, h: 33.0 },
+    Prop { kind: NOODLE, x: 1040.0, w: 36.0, h: 42.0 },
+    Prop { kind: BALE, x: 1520.0, w: 88.0, h: 56.0 },
+    Prop { kind: BALE, x: 1980.0, w: 94.0, h: 74.0 },
+    Prop { kind: BALE, x: 2320.0, w: 82.0, h: 84.0 },
+    Prop { kind: BALE, x: 2810.0, w: 124.0, h: 89.0 },
+    Prop { kind: BALE, x: 3340.0, w: 74.0, h: 100.0 },
+    Prop { kind: BALE, x: 3620.0, w: 68.0, h: 70.0 },
+    Prop { kind: TABLE, x: 4820.0, w: 755.0, h: 100.0 },
+    Prop { kind: AWNING, x: 4930.0, w: 491.0, h: 279.0 },
+    Prop { kind: BALE, x: 6030.0, w: 112.0, h: 79.0 },
+    Prop { kind: TABLE, x: 6390.0, w: 256.0, h: 58.0 },
+    Prop { kind: AWNING, x: 6500.0, w: 120.0, h: 240.0 },
+    Prop { kind: TABLE, x: 7170.0, w: 700.0, h: 115.0 },
+    Prop { kind: AWNING, x: 7252.0, w: 450.0, h: 286.0 },
+    Prop { kind: BALE, x: 8300.0, w: 110.0, h: 108.0 },
+    Prop { kind: STEP, x: 9220.0, w: 246.0, h: 55.0 },
+    Prop { kind: STEP, x: 9466.0, w: 250.0, h: 118.0 },
+    Prop { kind: STEP, x: 9716.0, w: 490.0, h: 184.0 },
+    Prop { kind: AWNING, x: 9884.0, w: 174.0, h: 359.0 },
+    Prop { kind: STEP, x: 10320.0, w: 102.0, h: 65.0 },
+    Prop { kind: STEP, x: 10740.0, w: 96.0, h: 82.0 },
+    Prop { kind: STEP, x: 11030.0, w: 96.0, h: 69.0 },
+    Prop { kind: STEP, x: 11500.0, w: 119.0, h: 96.0 },
+    Prop { kind: STEP, x: 12112.0, w: 878.0, h: 69.0 },
+    Prop { kind: ARCH, x: 12212.0, w: 60.0, h: 236.0 }
+]
+
+priv fn clamp(x: f64, low: f64, high: f64) -> f64 {
+    if x < low { low } else if x > high { high } else { x }
+}
+
+priv fn abs(x: f64) -> f64 {
+    if x < 0.0 { -x } else { x }
+}
+
+priv fn approach(x: f64, goal: f64, amount: f64) -> f64 {
+    x + clamp(goal - x, -amount, amount)
+}
+
+priv fn hill(x: f64, start: f64, length: f64, gain: f64) -> f64 {
+    clamp((x - start) / length, 0.0, 1.0) * gain
+}
+
+priv fn terrain(x: f64) -> f64 {
+    hill(x, 1150.0, 910.0, 86.0) +
+    hill(x, 2190.0, 800.0, 99.0) +
+    hill(x, 3150.0, 684.0, 84.0) +
+    hill(x, 5700.0, 244.0, 24.0) +
+    hill(x, 8060.0, 550.0, 56.0) +
+    hill(x, 8900.0, 310.0, 61.0) +
+    hill(x, 9900.0, 306.0, 184.0) +
+    hill(x, 10206.0, 1430.0, 310.0) +
+    hill(x, 11636.0, 340.0, 31.0)
+}
+
+priv fn bar(p: Prop) -> bool {
+    p.kind == ARCH || p.kind == AWNING
+}
+
+priv fn top(p: Prop) -> f64 { terrain(p.x) + p.h }
+
+priv fn support(x: f64) -> f64 {
+    let y = terrain(x)
+    for p in COURSE {
+        if p.x > x + BOOT { break }
+        if p.kind != NOODLE && !bar(p) && x - BOOT <= p.x + p.w {
+            let z = top(p)
+            if z > y { y = z }
+        }
+    }
+    y
+}
+
+// The padded chute bypasses the grandstand stairs and ends before
+// the second cake table. It is only a floor when the arch has given way.
+priv fn chute(x: f64) -> f64 {
+    hill(x, 6920.0, 5120.0, 711.0) + 293.0
+}
+
+@export("race_terrain")
+pub fn ground_at(x: f64) -> f64 { terrain(x) }
+
+@export("race_support")
+pub fn surface_at(x: f64) -> f64 { support(x) }
+
+@export("race_chute")
+pub fn slide_at(x: f64) -> f64 { chute(x) }
+
+@export("race_course")
+pub fn course(mut out: [f64]) -> i32 {
+    out[0] = CAKE
+    out[1] = STANDS
+    out[2] = FINISH
+    out[3] = HEAD
+    for i in 0..COURSE.len() {
+        let p = COURSE[i]
+        let base = 4 + i * 5
+        out[base] = p.kind.to_f64()
+        out[base + 1] = p.x
+        out[base + 2] = p.w
+        out[base + 3] = p.h
+        out[base + 4] = top(p)
+    }
+    COURSE.len().to_i32()
+}

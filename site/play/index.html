@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#102843" />
+    <title>Play Six Dads in a Caterpillar</title>
+    <meta
+      name="description"
+      content="Hold a hop and let it go. Six dads copy it half a second apart in this single-player field day race. The last shoe counts."
+    />
+    <link rel="icon" href="../assets/img/camera-64.png" />
+    <link rel="apple-touch-icon" href="../assets/img/camera-180.png" />
+    <link rel="preload" href="../assets/fonts/lilita.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../assets/fonts.css" />
+    <link rel="stylesheet" href="play.css" />
+    <link rel="manifest" href="manifest.webmanifest" />
+  </head>
+  <body data-page="loading">
+    <main id="game">
+      <canvas
+        id="track"
+        tabindex="-1"
+        aria-label="Six Dads in a Caterpillar, side view field day race. The finish judge counts the last shoe."
+        aria-describedby="instructions"
+      ></canvas>
+      <div id="loading" class="center">
+        <img
+          class="main-logo"
+          src="../assets/img/title.webp"
+          width="1729"
+          height="910"
+          alt="Six Dads in a Caterpillar"
+        />
+        <span role="status">Lacing twelve shoes…</span>
+      </div>
+      <header id="tools" hidden>
+        <button id="sound" class="circle" title="Mute (M)" aria-label="Mute">
+          <svg><use href="../assets/icons.svg#audio" /></svg>
+        </button>
+        <button id="pause" class="circle" aria-label="Pause race" title="Pause (P)">
+          <svg><use href="../assets/icons.svg#pause" /></svg>
+        </button>
+        <button id="prefs" class="circle" aria-label="Settings" title="Settings">
+          <svg><use href="../assets/icons.svg#gear" /></svg>
+        </button>
+      </header>
+      <div id="race" hidden>
+        <div id="hint" hidden aria-live="polite"></div>
+        <section id="pedals" aria-label="Race controls">
+          <div class="group left">
+            <button class="pedal" data-key="2" aria-label="Hold to brake, then reverse">
+              <svg><use href="../assets/icons.svg#back" /></svg><span>Brake</span><kbd>A</kbd>
+            </button>
+            <button class="pedal" data-key="1" aria-label="Jog at a steady pace" aria-pressed="false">
+              <svg><use href="../assets/icons.svg#arrow" /></svg><span class="action-name">Jog</span
+              ><kbd>D</kbd>
+            </button>
+          </div>
+          <div class="group right">
+            <button class="pedal" data-key="8" aria-label="Hold to bunch the suit">
+              <svg><use href="../assets/icons.svg#string" /></svg><span>Bunch</span><kbd>Shift</kbd>
+            </button>
+            <button class="pedal hop" data-key="4" aria-label="Hold to crouch, release to hop">
+              <svg><use href="../assets/icons.svg#jump" /></svg><span>Hop</span><kbd>Space</kbd>
+            </button>
+          </div>
+        </section>
+        <div id="aria-race" class="sr-only" aria-live="polite"></div>
+      </div>
+      <section id="title" class="page" aria-label="Main menu" hidden>
+        <h1>
+          <img
+            class="main-logo"
+            src="../assets/img/title.webp"
+            width="1729"
+            height="910"
+            alt="Six Dads in a Caterpillar"
+          />
+        </h1>
+        <div class="startbar">
+          <div class="run-actions">
+            <button class="big main" id="start">
+              <svg><use href="../assets/icons.svg#play" /></svg><span>Start race</span>
+            </button>
+            <button class="big pale" id="learn">How to play</button>
+          </div>
+          <button class="textlink" id="fresh" hidden>Restart race</button>
+          <a class="textlink" href="../" id="home">Back to field day</a>
+        </div>
+        <button id="record" class="ticket" title="Open your best finish photo" hidden>
+          <svg aria-hidden="true"><use href="../assets/icons.svg#camera" /></svg>
+          <span></span><span class="sr-only">Open your best finish photo</span>
+        </button>
+      </section>
+      <div id="shade" hidden></div>
+      <section id="break" class="page center" hidden aria-labelledby="pause-heading">
+        <div class="card small">
+          <p class="eyebrow">Water break</p>
+          <h2 id="pause-heading">Race paused</h2>
+          <p id="progress"></p>
+          <p id="volatile" class="mini" hidden>Storage is off. Your race stays in this tab.</p>
+          <button class="big main" id="resume">
+            <svg><use href="../assets/icons.svg#play" /></svg>Resume
+          </button>
+          <button class="big pale" id="again">
+            <svg><use href="../assets/icons.svg#repeat" /></svg>Restart race
+          </button>
+          <div class="pair">
+            <button class="minor" id="help">Controls</button
+            ><button class="minor" id="options">Settings</button>
+          </div>
+          <button class="inklink" id="leave">Save &amp; return to start</button>
+        </div>
+      </section>
+      <section id="guide" class="page center" hidden aria-labelledby="guide-heading">
+        <div class="card">
+          <h2 id="guide-heading">The last shoe counts</h2>
+          <p>
+            You’re Bruno, up front. The next dad copies your jump half a second later. Watch the gold stripes
+            travel back to Len.
+          </p>
+          <div class="tabs" role="group" aria-label="Control guides">
+            <button class="tab" data-method="keys">Keys</button
+            ><button class="tab" data-method="touch">Touch</button
+            ><button class="tab" data-method="pointer">Mouse</button
+            ><button class="tab" data-method="pad">Pad</button>
+          </div>
+          <dl id="instructions"></dl>
+          <div class="tip">
+            <b>Look for the chalk marks ///</b> Hold early and release over the marks. A light hop beats the
+            noodle. A full hop beats the bales. Keep your head down under the arch.
+          </div>
+          <p class="mini">
+            Airborne dads miss their turn. All six lights must be on at once. Finish without a single dad
+            going limp for the clean-run ribbon.
+          </p>
+          <button class="big main return">Got it</button>
+        </div>
+      </section>
+      <section id="settings" class="page center" hidden aria-labelledby="settings-heading">
+        <div class="card small">
+          <h2 id="settings-heading">Race settings</h2>
+          <div id="sliders"></div>
+          <label class="option"><input type="checkbox" id="muted" />Mute everything</label>
+          <label class="option"><input type="checkbox" id="captions" />Spoken captions</label>
+          <label class="option"><input type="checkbox" id="reduced" />Reduce motion</label>
+          <label class="option"><input type="checkbox" id="showGhost" />Race my best time</label>
+          <label class="option"><input type="checkbox" id="tips" />Show coaching tips</label>
+          <button class="minor" id="fullscreen" hidden>Toggle full screen</button>
+          <button class="big main return">Done</button>
+        </div>
+      </section>
+      <section id="win" class="page center" hidden aria-labelledby="win-heading">
+        <div class="album">
+          <div class="print">
+            <span id="ribbon" role="img" aria-label="Clean-run ribbon" hidden></span>
+            <button class="flip" aria-label="Switch between Pip’s portrait and your finish photo">
+              <img id="memory" alt="Pip hugs her dad as all six runners lean in for the photograph." /><img
+                id="snapshot"
+                alt="Your team crossing with all six lights on."
+                hidden
+              />
+            </button>
+            <div class="inscription">
+              <span id="signed">We got you in it, Dad.</span><button id="flip">Flip photo</button>
+            </div>
+          </div>
+          <div class="result">
+            <p class="eyebrow" id="win-note">Willow School · Field day</p>
+            <h2 id="win-heading">All six!</h2>
+            <div class="finish-time" id="time"></div>
+            <p id="stats"></p>
+            <p id="medals"></p>
+            <button class="big main" id="rerun">
+              <svg><use href="../assets/icons.svg#repeat" /></svg>Race my best
+            </button>
+            <a class="big pale" download="six-dads-field-day.png" id="download"
+              ><svg><use href="../assets/icons.svg#camera" /></svg>Save photo</a
+            >
+            <button class="inklink" id="done">Main menu</button>
+          </div>
+        </div>
+      </section>
+      <div id="caption" role="status" aria-live="polite" hidden><strong></strong> <span></span></div>
+      <div id="notice" role="status" hidden></div>
+    </main>
+    <noscript>Turn on JavaScript to join the race. <a href="../">Return to the field</a>.</noscript>
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>

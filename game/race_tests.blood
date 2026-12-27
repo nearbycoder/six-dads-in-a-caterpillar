@@ -1,0 +1,117 @@
+namespace race
+
+priv fn hold_keys(mut s: Race, keys: i32, ticks: u64) {
+    for _ in 0..ticks { advance(mut s, keys) }
+}
+
+test "one hop advances through all the stripes exactly half a second apart" {
+    let s = Race {}
+    reset(mut s)
+    hold_keys(mut s, HOP, 27)
+    advance(mut s, 0)
+    let power = s.dads[0].launch
+    assert power > 450.0
+    assert s.dads[5].due == 300
+    for i in 1..COUNT {
+        hold_keys(mut s, 0, 59)
+        assert s.dads[i].hops == 0 && s.dads[i].due == 1
+        advance(mut s, 0)
+        assert s.dads[i].hops == 1 && s.dads[i].launch == power
+    }
+    assert s.misses == 0 && s.waves == 1
+}
+
+test "a second wave waits behind the first and bunching does not eat it" {
+    let s = Race {}
+    reset(mut s)
+    hold_keys(mut s, HOP, 12)
+    advance(mut s, 0)
+    hold_keys(mut s, BUNCH, 92)
+    hold_keys(mut s, BUNCH | HOP, 45)
+    advance(mut s, BUNCH)
+    assert s.waves == 2 && s.dads[5].due == 162
+    assert s.dads[0].x - s.dads[5].x < 400.0
+    advance(mut s, 0)
+    assert s.kick > 90.0
+    hold_keys(mut s, 0, 161)
+    assert s.dads[5].hops == 1 && s.dads[5].due == 138
+    hold_keys(mut s, 0, 138)
+    assert s.dads[5].hops == 2
+}
+
+test "a turn while falling is missed and cannot fire on landing" {
+    let s = Race {}
+    reset(mut s)
+    hold_keys(mut s, HOP, 12)
+    advance(mut s, 0)
+    hold_keys(mut s, 0, 59)
+    s.dads[1].air = 10
+    s.dads[1].y = 70.0
+    advance(mut s, 0)
+    assert s.dads[1].misses == 1 && s.dads[1].hops == 0
+    hold_keys(mut s, 0, 120)
+    assert grounded(s.dads[1]) && s.dads[1].hops == 0
+    assert s.dads[2].hops == 1
+}
+
+test "the noodle resets and a braced suit loses less distance" {
+    let a = Race {}
+    let b = Race {}
+    reset(mut a)
+    reset(mut b)
+    hold_keys(mut a, DRIVE, 293)
+    hold_keys(mut b, DRIVE, 293)
+    assert a.mode == TRIP && a.reason == NOODLE && a.noodle_age > 0
+    hold_keys(mut a, 0, 178)
+    hold_keys(mut b, BRAKE | BUNCH, 61)
+    assert a.mode == RUN && b.mode == RUN && a.noodle_age == 0
+    assert b.dads[0].x > a.dads[0].x + 90.0
+    assert b.saved == 1 && b.falls == 1
+}
+
+test "braking at a stair holds the leader and drawstring release rebounds" {
+    let s = Race {}
+    reset(mut s)
+    for i in 0..COUNT {
+        let x = 9209.0 - LINK * i.to_f64()
+        s.dads[i].x = x
+        s.dads[i].y = support(x)
+    }
+    hold_keys(mut s, BRAKE | BUNCH, 180)
+    assert s.dads[0].x > 9207.0 && s.dads[0].x < 9211.0
+    assert s.anchor == 70
+    hold_keys(mut s, BRAKE | BUNCH | HOP, 55)
+    advance(mut s, DRIVE)
+    assert s.rebound == 1 && s.dads[0].launch > 690.0
+    hold_keys(mut s, DRIVE, 121)
+    assert s.dads[0].y == top(COURSE[17])
+    assert s.dads[0].landings == 1
+}
+
+test "five shoes cannot win and the sixth must still be across the line" {
+    let s = Race {}
+    reset(mut s)
+    for i in 0..COUNT {
+        s.dads[i].x = FINISH + 509.0 - i.to_f64() * LINK
+    }
+    update_score(mut s)
+    assert s.bulbs == 5 && s.mode == RUN
+    s.dads[5].x += 2.0
+    update_score(mut s)
+    assert s.bulbs == 6 && s.mode == PHOTO
+}
+
+test "a full recorded input tape can win every stage without shortcuts" {
+    let times: [u64; 21] = [261,598,879,1152,1355,1653,1977,2152,2875,3609,3832,4294,4976,5541,5690,5836,6202,6453,6634,6918,7295]
+    let holds: [u64; 21] = [12,18,32,42,54,54,54,42,54,42,32,54,54,32,32,42,42,54,43,54,25]
+    let s = Race {}
+    reset(mut s)
+    for i in 0..times.len() {
+        hold_keys(mut s, DRIVE, times[i] - s.tick - holds[i])
+        hold_keys(mut s, DRIVE | HOP, holds[i])
+    }
+    hold_keys(mut s, DRIVE, 500)
+    assert s.stage == 2 && s.mode == PHOTO && s.bulbs == 6
+    assert s.falls == 0 && s.bonks == 0 && s.misses == 0
+    assert s.waves == 21 && s.best_streak == 20 && s.tick == 7726
+}
