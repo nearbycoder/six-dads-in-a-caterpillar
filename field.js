@@ -51,9 +51,27 @@ pip.addEventListener('click', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
+    cancelStart();
     movie.pause();
     silence();
   }
+});
+
+// An immediate tap shares the connection with both hero images. Give
+// the movie one second of headroom while those requests are in flight.
+let pendingStart;
+function cancelStart() {
+  clearTimeout(pendingStart);
+  pendingStart = null;
+  movie.removeAttribute('aria-busy');
+}
+function playFilm() {
+  cancelStart();
+  if ($('cinema').open && !document.hidden) movie.play().catch(() => {});
+}
+movie.addEventListener('play', cancelStart);
+movie.addEventListener('progress', () => {
+  if (pendingStart && movie.buffered.length && movie.buffered.end(0) >= 1) playFilm();
 });
 
 // The trailer remains a portable file link without JavaScript. No audio
@@ -72,7 +90,12 @@ for (const trigger of all('.trailer'))
       firstShowing = false;
     }
     movie.currentTime = 0;
-    movie.play().catch(() => {});
+    // Keep the direct user gesture on data-saving or unknown connections.
+    if (document.readyState !== 'complete' && !movie.readyState && navigator.connection?.saveData === false) {
+      movie.setAttribute('aria-busy', 'true');
+      movie.preload = 'auto';
+      pendingStart = setTimeout(playFilm, 3500);
+    } else playFilm();
   });
 for (const dialog of all('dialog')) {
   dialog.querySelector('.close').addEventListener('click', () => dialog.close());
@@ -86,6 +109,7 @@ for (const dialog of all('dialog')) {
   });
 }
 $('cinema').addEventListener('close', () => {
+  cancelStart();
   movie.pause();
   $('cinema').querySelector('details').open = false;
 });
@@ -249,16 +273,21 @@ $('test-hop').addEventListener('click', async () => {
 });
 const lazy = new IntersectionObserver(
   (entries) => {
-    if (entries.some((e) => e.isIntersecting)) {
-      lazy.disconnect();
-      getTeam().catch(() => {
-        $('crew').hidden = true;
-      });
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      lazy.unobserve(target);
+      if (target.id === 'dads') {
+        getTeam().catch(() => {
+          $('crew').hidden = true;
+        });
+      } else {
+        target.classList.add('nearby');
+      }
     }
   },
   { rootMargin: '550px' },
 );
-lazy.observe($('dads'));
+for (const block of all('#dads, .kid, .ref')) lazy.observe(block);
 
 const rulings = [
   '4.80 m. That’s quite far enough.',

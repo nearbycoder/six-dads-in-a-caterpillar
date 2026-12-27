@@ -631,6 +631,14 @@ h3 {
   background: url('assets/img/pip.webp') 100% 100%/300% 200% no-repeat;
   transform: rotate(-4deg);
 }
+/* Keep the first seconds of a cold trailer play clear of offscreen art.
+   With scripting disabled the two portraits load normally. */
+@media (scripting: enabled) {
+  .kid:not(.nearby),
+  .ref:not(.nearby) {
+    background-image: none;
+  }
+}
 blockquote {
   font: 700 clamp(21px, 2.1vw, 33px)/1.12 var(--pencil);
   color: var(--teal);
