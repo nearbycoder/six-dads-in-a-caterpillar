@@ -1032,3 +1032,39 @@ body[data-page='win'] #tools {
 #caption.written strong {
   color: #a13729;
 }
+.startbar .coffee {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  gap: 0.4em;
+}
+.startbar .coffee svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+@media (orientation: portrait), (max-width: 760px) and (min-height: 491px) {
+  .startbar {
+    white-space: normal;
+    min-width: min(100%, 454px);
+  }
+  #fresh:not([hidden]) {
+    display: block;
+    margin: 0 auto 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 490px) {
+  .startbar {
+    width: 100%;
+    justify-content: center;
+  }
+  .startbar .textlink {
+    padding-inline: 9px;
+    margin-inline: 0;
+  }
+}
+@media (orientation: landscape) and (max-width: 760px) {
+  .startbar {
+    flex-wrap: wrap;
+    gap: 5px 8px;
+  }
+}

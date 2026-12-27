@@ -129,7 +129,7 @@ await withSite(async (browser, name, url) => {
   };
   for (const [width, height] of sizes) {
     await resize(width, height);
-    const issues = await overlap(p, ['#start', '#learn', '#home', '#tools', 'h1']);
+    const issues = await overlap(p, ['#start', '#learn', '#home', '.coffee', '#tools', 'h1']);
     if (issues.length) results.push([name, width, height, 'title', issues]);
   }
   await p.evaluate(
@@ -143,7 +143,16 @@ await withSite(async (browser, name, url) => {
   await until(p, 'title');
   for (const [width, height] of sizes) {
     await resize(width, height);
-    const issues = await overlap(p, ['#start', '#learn', '#home', '#tools', 'h1', '#fresh', '#record']);
+    const issues = await overlap(p, [
+      '#start',
+      '#learn',
+      '#home',
+      '.coffee',
+      '#tools',
+      'h1',
+      '#fresh',
+      '#record',
+    ]);
     if (issues.length) results.push([name, width, height, 'saved', issues]);
     if ([320, 390, 480, 568, 640, 720, 768, 844, 1024, 1152, 1920].includes(width))
       await shot(p, name, 'continue-' + width + '-' + height);
