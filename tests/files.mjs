@@ -19,7 +19,7 @@ const types = {
   '.html': /^text\/html/,
   '.vtt': /^text\/vtt/,
   '.mp4': /^video\/mp4/,
-  '.mp3': /^audio\/mpeg/,
+  '.mp3': /^audio\/(mpeg|mp3)(;|$)/,
   '.webp': /^image\/webp/,
   '.jpg': /^image\/jpeg/,
   '.svg': /^image\/svg\+xml/,

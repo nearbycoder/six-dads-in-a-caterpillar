@@ -222,9 +222,27 @@ async function embedded(browser, name, url) {
   });
   assert.ok(stats[0] > 120, 'Video frame must contain a decoded image');
   assert.deepEqual(stats.slice(1), [13, 1280, 720]);
+  // Check the standalone voice preview through a distinct audio element
+  // and analyser. GitHub Pages uses audio/mp3 while local builds use audio/mpeg.
+  await p.evaluate((src) => {
+    const voice = new Audio();
+    voice.crossOrigin = 'anonymous';
+    voice.src = src;
+    document.body.append(voice);
+    const analyser = (window.analyser = window.audio.createAnalyser());
+    window.audio.createMediaElementSource(voice).connect(analyser);
+    analyser.connect(window.audio.destination);
+    document.querySelector('button').onclick = () => voice.play();
+  }, url + 'assets/audio/that-jump.mp3');
+  await p.locator('button').click();
+  await p.waitForFunction(nonzero, null, { timeout: 12000 });
+  const duration = await p.locator('audio').evaluate((a) => a.duration);
+  assert.ok(Math.abs(duration - 3.5) < 0.1, 'Pip voice preview must play across origins');
   check();
   await p.close();
-  console.log('  Separate origin: frame focus, storage denied, resize, audio, H.264 seek and 13 cues passed');
+  console.log(
+    '  Separate origin: frame focus, storage denied, resize, voice preview, game audio, H.264 seek and 13 cues passed',
+  );
 }
 await withSite(async (browser, name, url) => {
   if (!process.env.EMBED_ONLY) {
