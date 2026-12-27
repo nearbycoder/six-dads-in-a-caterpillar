@@ -101,7 +101,7 @@ The game and media share the same renderer and simulation. [The shot list](scrip
 
 Run `npm run trailer:web` alone to derive [trailer-720.mp4](site/media/trailer-720.mp4) from the checked-in [original](site/media/trailer.mp4). The [two-pass FFmpeg recipe](scripts/stream.sh) keeps all 1,290 frames at 1280×720 and 30 fps, uses H.264 High 3.1 with 4:2:0 sampling, limits keyframe intervals to two seconds and puts the MP4 index first for progressive playback. It copies the stereo 48 kHz AAC without re-encoding.
 
-The 12.90 MB web edition averages 2.19 Mbps of video. Its busiest one-second window reaches 2.85 Mbps. Run `npm run qa:stream` separately in Chromium to check playback in real time. The test records startup separately, fails on buffering during playback, then reloads the page to seek forward and back while the video is still downloading.
+The 12.90 MB web edition averages 2.19 Mbps of video. Its busiest one-second window reaches 2.85 Mbps. Run `npm run qa:stream` separately in Chromium to check playback in real time. The test records startup separately, fails on buffering during playback and checks seeking and closing the player during a download. Set `STREAM_DPR=3` to repeat it with the larger hero image on a high-density screen.
 
 ## Hosting
 

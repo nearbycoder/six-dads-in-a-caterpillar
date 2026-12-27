@@ -110,6 +110,9 @@ async function testHome(browser, name, url, phone) {
     assert.ok((await p.locator('#guide').textContent()).includes(control));
   }
   await click('#pip');
+  await p.waitForFunction(() =>
+    getComputedStyle(document.querySelector('.kid')).backgroundImage.includes('pip.webp'),
+  );
   await p.waitForFunction(() => document.getElementById('pip').getAttribute('aria-pressed') === 'true');
   await click('#pip');
   for (let id = 0; id < 6; id++) {
@@ -131,6 +134,9 @@ async function testHome(browser, name, url, phone) {
   await p.waitForTimeout(421);
   assert.notEqual(before, await crew());
   await click('.tape');
+  await p.waitForFunction(() =>
+    getComputedStyle(document.querySelector('.ref')).backgroundImage.includes('judge.webp'),
+  );
   assert.ok((await p.locator('#decision').textContent()).includes('4.80 m'));
   await p.locator('.tape').focus();
   await p.keyboard.press('Enter');

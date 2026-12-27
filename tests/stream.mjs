@@ -12,7 +12,7 @@ await withSite(async (browser, name, url) => {
     viewport: { width: 390, height: 844 },
     hasTouch: true,
     isMobile: true,
-    deviceScaleFactor: 2,
+    deviceScaleFactor: Number(process.env.STREAM_DPR || 2),
     serviceWorkers: 'block',
   });
   const check = audit(page);
@@ -164,8 +164,20 @@ await withSite(async (browser, name, url) => {
   }
   console.log('Unbuffered seek', (await partial).headers()['content-range']);
   await page.locator('#cinema .close').tap();
+
+  // A quick dismissal must cancel a pending start even if the video
+  // becomes ready (or the startup timeout expires) after the dialog closes.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await trigger.tap();
+  await page.locator('#cinema .close').tap();
+  await page.waitForFunction(() => !document.querySelector('#cinema').open);
+  await video.evaluate((v) => {
+    v.onplaying = () => (window.lateStart = true);
+  });
+  await page.waitForTimeout(3700);
+  assert.ok(await video.evaluate((v) => v.paused && !v.hasAttribute('aria-busy') && !window.lateStart));
   check();
   await page.close();
-  console.log('Uninterrupted audio and video, 13 cues, byte ranges and captioned seeks passed');
+  console.log('Uninterrupted audio and video, 13 cues, byte ranges, seeks and early close passed');
 });
 assert.ok(ran, 'Run qa:stream with Chromium');
