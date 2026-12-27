@@ -79,10 +79,16 @@ async function check() {
 try {
   await Promise.all([check(), check(), check(), check()]);
   assert.ok(verified && all > 100);
-  const range = await get('media/trailer.mp4', { Range: 'bytes=4096-6143' });
-  assert.equal(range.status, 206);
-  assert.match(range.headers.get('content-range'), /^bytes 4096-6143\//);
-  assert.equal((await range.arrayBuffer()).byteLength, 2048);
+  for (const path of ['media/trailer.mp4', 'media/trailer-720.mp4']) {
+    const file = await readFile(new URL(path, directory));
+    const start = Math.floor(file.length * 0.75);
+    const end = start + 2047;
+    const range = await get(path, { Range: 'bytes=' + start + '-' + end });
+    assert.equal(range.status, 206);
+    assert.ok(['*', origin].includes(range.headers.get('access-control-allow-origin')));
+    assert.equal(range.headers.get('content-range'), 'bytes ' + start + '-' + end + '/' + file.length);
+    assert.ok(Buffer.from(await range.arrayBuffer()).equals(file.subarray(start, end + 1)));
+  }
   console.log(root.href, all + ' files, ' + total + ' bytes matched. CORS and trailer seeking passed.');
 } finally {
   temporary?.server.close();

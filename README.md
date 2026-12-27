@@ -2,7 +2,7 @@
 
 [![Six dads sharing a very long green suit at Willow School field day](site/media/cover.jpg)](https://nearbycoder.github.io/six-dads-in-a-caterpillar/play/)
 
-**[Play the race](https://nearbycoder.github.io/six-dads-in-a-caterpillar/play/)** · [Field day](https://nearbycoder.github.io/six-dads-in-a-caterpillar/) · [43-second gameplay trailer](https://nearbycoder.github.io/six-dads-in-a-caterpillar/media/trailer.mp4) · [English captions](https://nearbycoder.github.io/six-dads-in-a-caterpillar/media/trailer.vtt)
+**[Play the race](https://nearbycoder.github.io/six-dads-in-a-caterpillar/play/)** · [Field day](https://nearbycoder.github.io/six-dads-in-a-caterpillar/) · [43-second gameplay trailer](https://nearbycoder.github.io/six-dads-in-a-caterpillar/media/trailer-720.mp4) · [Original MP4](https://nearbycoder.github.io/six-dads-in-a-caterpillar/media/trailer.mp4) · [English captions](https://nearbycoder.github.io/six-dads-in-a-caterpillar/media/trailer.vtt)
 
 You’re Bruno, the front dad. Every half second another dad copies your jump. Two and a half seconds later, Len lands on the pool noodle. The child who entered you in this race carefully puts it back.
 
@@ -67,7 +67,8 @@ The suites also run individually.
 | `npm run qa:site` | Programme, gallery, voice previews, trailer decoding, cues, audio samples and a cross-origin frame with storage blocked |
 | `npm run qa:layout` | 26 viewport sizes, a continuing race, simulated safe areas and control overlap |
 | `npm run qa:a11y` | axe on the landing page, dialogs, menus, race and pause at two sizes |
-| `npm run qa:media` | Decode and measure every recording, decode the complete trailer, check captions, transcript, poster, art and icons |
+| `npm run qa:media` | Decode both films and every recording, compare AAC packets and timing, check bitrate, keyframes, captions, transcript, poster, art and icons |
+| `npm run qa:stream` | Additional real-time Chromium test at 512 KiB/s and 90 ms latency with an empty cache, audible playback, all 13 cues and a seek |
 | `npm run qa:files` | Compare each public asset byte for byte, check CORS and byte ranges, then finish a game on the downloaded Wasm |
 
 Browser checks default to Chromium. Set `BROWSERS=chromium,firefox,webkit` after installing those engines. Optional `CHROMIUM_PATH`, `FIREFOX_PATH` and `WEBKIT_PATH` select compatible Playwright executables. Continuous multi-touch input playback uses Chromium’s DevTools protocol. The other engines also exercise touch menus and taps. Screenshots go to `test-results/`.
@@ -77,6 +78,7 @@ A local test starts on a temporary port under a project subdirectory. To check a
 ```sh
 SITE_URL=https://nearbycoder.github.io/six-dads-in-a-caterpillar/ npm run qa:files
 SITE_URL=https://nearbycoder.github.io/six-dads-in-a-caterpillar/ npm run qa:site
+SITE_URL=https://nearbycoder.github.io/six-dads-in-a-caterpillar/ npm run qa:stream
 ```
 
 ## Rebuild the media
@@ -87,10 +89,19 @@ The original illustrations, selected Sound clips and finished web assets are in 
 npm run art
 npm run stills
 npm run trailer
+npm run trailer:web
 npm run qa:media
 ```
 
 The game and media share the same renderer and simulation. [The shot list](scripts/storyboard.mjs) specifies the input tape, simulation ticks, camera framing, narration and effects. [The mixer](scripts/mix.mjs) writes the English WebVTT alongside the fast-start MP4. The full transcript is also in the trailer dialog.
+
+### Trailer playback
+
+**Watch trailer** opens the web edition with the browser’s playback, seek, volume, caption and fullscreen controls. English captions appear on first play. The player respects your caption selection when you reopen it. **Download original MP4** saves the full file. Both editions use one external [English caption track](site/media/trailer.vtt).
+
+Run `npm run trailer:web` alone to derive [trailer-720.mp4](site/media/trailer-720.mp4) from the checked-in [original](site/media/trailer.mp4). The [two-pass FFmpeg recipe](scripts/stream.sh) keeps all 1,290 frames at 1280×720 and 30 fps, uses H.264 High 3.1 with 4:2:0 sampling, limits keyframe intervals to two seconds and puts the MP4 index first for progressive playback. It copies the stereo 48 kHz AAC without re-encoding.
+
+The 12.90 MB web edition averages 2.19 Mbps of video. Its busiest one-second window reaches 2.85 Mbps. Run `npm run qa:stream` separately in Chromium to check playback in real time. The test records startup separately, fails on buffering during playback, then reloads the page to seek forward and back while the video is still downloading.
 
 ## Hosting
 

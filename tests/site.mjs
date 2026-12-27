@@ -11,6 +11,10 @@ async function testHome(browser, name, url, phone) {
   });
   const check = audit(p);
   const tag = phone ? 'phone' : 'desktop';
+  const movies = [];
+  p.on('request', (req) => {
+    if (req.url().endsWith('.mp4')) movies.push(req.url());
+  });
   const click = async (selector) => p.locator(selector).first()[phone ? 'tap' : 'click']();
   await p.goto(url);
   await p.waitForSelector('.dots button', { state: 'attached' });
@@ -30,7 +34,13 @@ async function testHome(browser, name, url, phone) {
   assert.equal(await p.locator('.primary').first().getAttribute('href'), 'play/');
   await click('#shutter');
   assert.equal(await p.locator('#counter').textContent(), '02');
+  const original = p.locator('#cinema .original');
+  assert.equal(await original.getAttribute('href'), 'media/trailer.mp4');
+  assert.equal(await original.getAttribute('download'), '');
+  assert.equal(await p.locator('footer a[download][href="media/trailer.mp4"]').count(), 1);
+  assert.equal(await p.locator('a.trailer[href="media/trailer.mp4"]').count(), 2);
   await click('.trailer');
+  assert.ok(await original.isVisible());
   const running = () =>
     p
       .locator('video')
@@ -46,6 +56,9 @@ async function testHome(browser, name, url, phone) {
   const [paused, , duration, w, h, n] = await running();
   assert.deepEqual([paused, w, h, n], [false, 1280, 720, 1]);
   assert.ok(Math.abs(duration - 43) < 0.1);
+  assert.equal(await p.locator('video').evaluate((v) => v.currentSrc), url + 'media/trailer-720.mp4');
+  assert.ok(movies.length > 0 && movies.every((src) => src === url + 'media/trailer-720.mp4'));
+  assert.equal(await p.locator('video track').getAttribute('src'), 'media/trailer.vtt');
   await p.waitForFunction(() => document.querySelector('video').textTracks[0].cues?.length === 13);
   await p.locator('video').evaluate((v) => {
     v.currentTime = 25.2;
@@ -56,8 +69,22 @@ async function testHome(browser, name, url, phone) {
   await shot(p, name, 'cinema-' + tag);
   await click('summary');
   assert.equal(await p.locator('details[open]').count(), 1);
+  await p.locator('video').evaluate((v) => {
+    v.textTracks[0].mode = 'disabled';
+  });
   if (phone) await click('#cinema .close');
   else await p.keyboard.press('Escape');
+  await p.waitForFunction(() => document.querySelector('video').paused);
+  // The other trailer link must restart the film, preserving a viewer's
+  // caption preference and closing the transcript.
+  await click('.listen.trailer');
+  await p.waitForFunction(() => {
+    const v = document.querySelector('video');
+    return !v.paused && v.currentTime > 0.1 && v.currentTime < 5;
+  });
+  assert.equal(await p.locator('video').evaluate((v) => v.textTracks[0].mode), 'disabled');
+  assert.equal(await p.locator('details[open]').count(), 0);
+  await click('#cinema .close');
   await p.waitForFunction(() => document.querySelector('video').paused);
   for (const [i, file] of ['wave', 'cake', 'roof', 'lights', 'slide'].entries()) {
     if (i > 0) await click('#next');
@@ -122,7 +149,7 @@ async function testHome(browser, name, url, phone) {
 // Run on a different origin and port, with storage refused in the iframe.
 // This also proves media is readable across origins. Merely seeing the
 // poster or a successful HEAD response would not prove that.
-async function embedded(browser, name, url) {
+async function embedded(browser, name, url, movie) {
   const p = await browser.newPage({ viewport: { width: 1190, height: 820 }, reducedMotion: 'reduce' });
   const check = audit(p);
   const html =
@@ -132,7 +159,9 @@ async function embedded(browser, name, url) {
     'play/"></iframe>' +
     '<video crossorigin="anonymous" preload="none" controls playsinline width="600" src="' +
     url +
-    'media/trailer.mp4">' +
+    'media/' +
+    movie +
+    '">' +
     '<track src="' +
     url +
     'media/trailer.vtt" kind="captions" srclang="en" default></video>' +
@@ -218,10 +247,16 @@ async function embedded(browser, name, url) {
     c.drawImage(video, 0, 0, 100, 60);
     const pixels = c.getImageData(0, 0, 100, 60).data;
     const frames = Array.from(new Set(pixels)).length;
-    return [frames, video.textTracks[0].cues.length, video.videoWidth, video.videoHeight];
+    return [
+      frames,
+      video.textTracks.length,
+      video.textTracks[0].cues.length,
+      video.videoWidth,
+      video.videoHeight,
+    ];
   });
   assert.ok(stats[0] > 120, 'Video frame must contain a decoded image');
-  assert.deepEqual(stats.slice(1), [13, 1280, 720]);
+  assert.deepEqual(stats.slice(1), [1, 13, 1280, 720]);
   // Check the standalone voice preview through a distinct audio element
   // and analyser. GitHub Pages uses audio/mp3 while local builds use audio/mpeg.
   await p.evaluate((src) => {
@@ -241,7 +276,9 @@ async function embedded(browser, name, url) {
   check();
   await p.close();
   console.log(
-    '  Separate origin: frame focus, storage denied, resize, voice preview, game audio, H.264 seek and 13 cues passed',
+    '  Separate origin (' +
+      movie +
+      '): frame focus, storage denied, resize, voice preview, game audio, H.264 seek and 13 cues passed',
   );
 }
 await withSite(async (browser, name, url) => {
@@ -249,5 +286,5 @@ await withSite(async (browser, name, url) => {
     await testHome(browser, name, url, false);
     await testHome(browser, name, url, true);
   }
-  await embedded(browser, name, url);
+  for (const film of ['trailer-720.mp4', 'trailer.mp4']) await embedded(browser, name, url, film);
 });

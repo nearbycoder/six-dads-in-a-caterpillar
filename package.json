@@ -1,6 +1,6 @@
 {
   "name": "six-dads-in-a-caterpillar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A field day disaster in six parts. One player, twelve shoes, one very long jump.",
   "type": "module",
   "license": "MIT",
@@ -15,6 +15,8 @@
     "art": "node scripts/art.mjs",
     "stills": "node scripts/capture.mjs && node scripts/prints.mjs",
     "trailer": "node scripts/capture.mjs --video && node scripts/mix.mjs",
+    "trailer:web": "bash scripts/stream.sh",
+    "qa:stream": "node tests/stream.mjs",
     "qa:site": "node tests/site.mjs",
     "qa:layout": "node tests/layout.mjs",
     "qa:media": "node tests/media.mjs",
