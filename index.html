@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#fff1d2" />
+    <title>Six Dads in a Caterpillar · A one-player field day disaster</title>
+    <meta
+      name="description"
+      content="One jump travels down a caterpillar suit, half a second per dad. Can you get the last shoe across the line? Play this single-player game free in your browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Six Dads in a Caterpillar" />
+    <meta
+      property="og:description"
+      content="You jump. Five dads follow. The judge is watching the last shoe."
+    />
+    <meta property="og:url" content="https://nearbycoder.github.io/six-dads-in-a-caterpillar/" />
+    <meta
+      property="og:image"
+      content="https://nearbycoder.github.io/six-dads-in-a-caterpillar/media/social.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Six determined dads in a lime green suit leap a pool noodle at school field day."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/img/camera-64.png" />
+    <link rel="apple-touch-icon" href="assets/img/camera-180.png" />
+    <link rel="preload" as="font" type="font/woff2" href="assets/fonts/lilita.woff2" crossorigin />
+    <link rel="stylesheet" href="assets/fonts.css" />
+    <link rel="stylesheet" href="field.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the starting line</a>
+    <header class="top wrap">
+      <a class="brand" href="#main" title="Back to the starting line" aria-describedby="home-hint">
+        <img src="assets/img/camera-180.png" width="64" height="64" alt="" />
+        <span>Willow School <small>FIELD DAY</small></span>
+      </a>
+      <span class="sr-only" id="home-hint">Back to the starting line</span>
+      <button class="menu" aria-controls="links" aria-expanded="false" aria-label="Open menu">
+        <svg viewBox="0 0 26 26" aria-hidden="true"><path d="M3 6h20M3 13h20M3 20h20" /></svg>
+      </button>
+      <nav id="links" aria-label="Main">
+        <a href="#course">The course</a>
+        <a href="#controls">How to play</a>
+        <a href="#dads">Meet the dads</a>
+        <a class="repo" href="https://github.com/nearbycoder/six-dads-in-a-caterpillar"
+          ><svg aria-hidden="true"><use href="assets/icons.svg#github" /></svg> Source</a
+        >
+      </nav>
+    </header>
+    <main id="main">
+      <section class="hero wrap" aria-labelledby="name">
+        <h1 id="name">
+          <img
+            src="assets/img/title.webp"
+            alt="Six Dads in a Caterpillar"
+            width="1320"
+            height="696"
+            fetchpriority="high"
+          />
+        </h1>
+        <div class="intro">
+          <p>
+            You jump. Five dads follow, half a second apart. The judge is watching <em>the last shoe.</em>
+          </p>
+          <div class="actions">
+            <a class="cta primary" href="play/"
+              ><svg aria-hidden="true"><use href="assets/icons.svg#play" /></svg>Play now</a
+            >
+            <a class="cta second trailer" href="media/trailer.mp4"
+              ><svg aria-hidden="true"><use href="assets/icons.svg#film" /></svg>Watch trailer</a
+            >
+          </div>
+          <div class="free">One player <b>✦</b> Free in your browser</div>
+        </div>
+        <div class="hero-print">
+          <button
+            id="shutter"
+            type="button"
+            title="Take another picture"
+            aria-labelledby="note counter photo-hint"
+          >
+            <span class="shot">
+              <img
+                id="running"
+                src="assets/img/field-day.webp"
+                srcset="assets/img/field-day-small.webp 864w, assets/img/field-day.webp 1774w"
+                sizes="(max-width:860px) 95vw, 56vw"
+                alt="Six dads strain the seams of a green felt caterpillar suit as Bruno jumps a pool noodle."
+                width="1774"
+                height="887"
+                fetchpriority="high"
+              />
+            </span>
+            <span class="pencil"
+              ><span id="note" aria-live="polite">Dad’s the one at the back.</span>
+              <svg viewBox="0 0 50 42" aria-hidden="true">
+                <path
+                  d="M26 37C3 23 2 15 6 8c5-8 15-3 19 5C31-1 45 2 45 12q1 10-19 25ZM16 14l5-4-8 11 14-8-12 12 21-15-16 20 17-11-12 13"
+                />
+              </svg>
+            </span>
+            <span id="counter">01</span
+            ><span id="photo-hint" class="sr-only">Take another field day photo</span>
+          </button>
+          <span class="washi" aria-hidden="true"></span>
+        </div>
+      </section>
+      <section id="course" class="course dark" aria-labelledby="notes">
+        <div class="wrap course-grid">
+          <div class="album">
+            <button class="frame" id="enlarge" aria-label="Enlarge the current gameplay photo">
+              <img
+                id="scene"
+                width="1600"
+                height="900"
+                src="media/wave.webp"
+                alt="The dads leap in a wave over the straw bales. Gold stripes show who jumps next."
+                loading="lazy"
+              />
+              <span
+                ><svg aria-hidden="true"><use href="assets/icons.svg#fullscreen" /></svg
+              ></span>
+            </button>
+            <i class="pin" aria-hidden="true"></i>
+          </div>
+          <div class="notes">
+            <h2 class="label" id="notes">Pip’s field notes</h2>
+            <div id="entry" aria-live="polite" aria-atomic="true">
+              <h3>The sack race</h3>
+              <p>
+                We only had one sack. So Dad cut up his best shirt to make the tail. Now, when one of them
+                jumps, they all have to.
+              </p>
+            </div>
+            <div id="roll" aria-label="Gameplay gallery" role="group">
+              <button class="round" id="prev" aria-label="Previous photo">
+                <svg aria-hidden="true"><use href="assets/icons.svg#back" /></svg>
+              </button>
+              <div class="dots"></div>
+              <button class="round" id="next" aria-label="Next photo">
+                <svg aria-hidden="true"><use href="assets/icons.svg#arrow" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="controls" class="wrap playbook" aria-labelledby="how">
+        <div class="lesson">
+          <h2 id="how">How to play</h2>
+          <p>
+            You’re Bruno, the dad up front. Release a hop over the chalk marks. Watch the gold stripes travel
+            back to Len. If a dad’s already in the air, he misses his turn.
+          </p>
+          <div class="pip">
+            <span class="kid" aria-hidden="true"></span>
+            <div>
+              <blockquote>“That jump was two and a half seconds ago.”</blockquote>
+              <button class="listen" id="pip" type="button" aria-pressed="false">
+                <svg aria-hidden="true"><use href="assets/icons.svg#audio" /></svg><span>Hear Pip</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="manual">
+          <div class="methods" role="group" aria-label="Choose controls">
+            <button data-input="keys" aria-pressed="true">Keyboard</button>
+            <button data-input="touch" aria-pressed="false">Touch</button>
+            <button data-input="pointer" aria-pressed="false">Mouse</button>
+            <button data-input="pad" aria-pressed="false">Gamepad</button>
+          </div>
+          <dl id="guide">
+            <dt>D / A</dt>
+            <dd>Hold D to jog. Hold A to brake, then back up.</dd>
+            <dt>Space</dt>
+            <dd>Hold to crouch. Release to hop.</dd>
+            <dt>Shift</dt>
+            <dd>Hold to bunch up. Release for a boost.</dd>
+            <dt>A + Shift</dt>
+            <dd>Hold together to catch a slide.</dd>
+            <dt>P / R / M</dt>
+            <dd>Pause, restart or mute.</dd>
+          </dl>
+          <p class="extra">
+            <strong>Field tip</strong> A small hop clears a noodle. Save your biggest jump for the bales.
+          </p>
+        </div>
+      </section>
+      <section class="team" id="dads" aria-labelledby="lineup">
+        <div class="wrap">
+          <div class="team-heading">
+            <div>
+              <h2 id="lineup">Meet the dads</h2>
+              <p>Pick a dad for a word from inside the suit.</p>
+            </div>
+            <button class="cta second" id="test-hop" type="button">
+              <svg aria-hidden="true"><use href="assets/icons.svg#jump" /></svg>Try a hop
+            </button>
+          </div>
+          <div class="strip">
+            <canvas
+              id="crew"
+              width="1250"
+              height="570"
+              aria-label="The six dads lined up, Len at the back on the left and Bruno leading on the right."
+              role="img"
+            ></canvas>
+            <div class="roster" role="group" aria-label="Talk to a dad">
+              <button data-dad="5">Len</button><button data-dad="4">Gus</button
+              ><button data-dad="3">Rafi</button><button data-dad="2">Kit</button
+              ><button data-dad="1">Dev</button><button data-dad="0">Bruno</button>
+            </div>
+            <div id="quote" aria-live="polite"><span>One hop takes 2.5 seconds to reach Len.</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="last wrap" aria-labelledby="ready">
+        <div class="appeal">
+          <div class="ref" aria-hidden="true"></div>
+          <button
+            class="tape"
+            type="button"
+            title="Check the finish judge’s tape"
+            aria-describedby="decision"
+          >
+            <span class="blade"><i hidden>4.80 m</i></span>
+            <svg viewBox="0 0 100 96">
+              <path
+                d="M6 61C1 29 19 8 47 6c33-3 47 16 47 42l-2 37-72 3-1-12-11-3Z"
+                fill="#ffcb39"
+                stroke-width="5"
+              />
+              <path d="m14 57 9 12 16 6h49l-1 6-63 2-1-10-11-4Z" fill="#e88021" stroke="none" />
+              <path d="M83 15c-20-16-49-13-58-3l8 8c15-5 25-5 41 4zM88 67l5-25-12-4-3 26Z" fill="#113048" />
+              <circle cx="46" cy="46" r="25" fill="#143750" stroke-width="4" />
+              <circle cx="46" cy="46" r="21" stroke="#ffbd38" stroke-width="2" stroke-dasharray="2 4" />
+              <text x="46" y="54" stroke="none" text-anchor="middle" fill="#ffefc9">5 m</text>
+            </svg>
+            <span class="sr-only">Check the finish judge’s five-metre tape</span>
+          </button>
+          <p id="decision" aria-live="polite">Official measuring equipment</p>
+        </div>
+        <div class="sign-up">
+          <h2 id="ready">Mind the last shoe.</h2>
+          <p>
+            Light all six bulbs at once and earn your team photo. Then race your fastest suit as a dotted
+            outline.
+          </p>
+          <div class="actions">
+            <a class="cta primary" href="play/"
+              ><svg aria-hidden="true"><use href="assets/icons.svg#play" /></svg>Play now</a
+            >
+            <a class="listen trailer" href="media/trailer.mp4"
+              ><svg aria-hidden="true"><use href="assets/icons.svg#film" /></svg>Watch trailer</a
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="dark">
+      <div class="wrap">
+        <p>Six Dads in a Caterpillar <span>by nearbycoder</span></p>
+        <nav aria-label="Credits and media">
+          <a href="https://github.com/nearbycoder/six-dads-in-a-caterpillar"
+            ><svg aria-hidden="true"><use href="assets/icons.svg#github" /></svg>Source &amp; credits</a
+          >
+          <a href="media/trailer.mp4" download>Trailer MP4</a>
+          <a href="media/trailer.vtt" download>Captions</a>
+        </nav>
+      </div>
+    </footer>
+    <dialog id="cinema" aria-labelledby="reel-name">
+      <div class="dialog-head">
+        <h2 id="reel-name">Gameplay trailer</h2>
+        <button class="round close" aria-label="Close trailer" autofocus>
+          <svg aria-hidden="true"><use href="assets/icons.svg#x" /></svg>
+        </button>
+      </div>
+      <video
+        playsinline
+        controls
+        preload="none"
+        width="1280"
+        height="720"
+        crossorigin="anonymous"
+        aria-labelledby="reel-name"
+      >
+        <source src="media/trailer.mp4" type="video/mp4" />
+        <track kind="captions" label="English" srclang="en" src="media/trailer.vtt" default />
+        <a href="media/trailer.mp4">Open the video</a>
+      </video>
+      <details>
+        <summary>Read the trailer transcript</summary>
+        <p>
+          <i
+            >Pip aims a camera at a school track. Six dads in one green caterpillar suit run into a pool
+            noodle.</i
+          >
+        </p>
+        <p>
+          <b>Pip</b> The year I turned eight, I entered six dads in the sack race. We only had one sack. Every
+          half second, another dad jumps. That’s my dad at the back. The one looking for the exit.
+        </p>
+        <p><b>Dev</b> I can see the cake!</p>
+        <p><i>Bruno hits the awning. On the grandstand a striped finish arch is just tall enough.</i></p>
+        <p><b>Pip</b> Don’t celebrate yet. There’s one more shoe.</p>
+        <p>
+          <i
+            >Five lights come on. The sixth dad bumps his head. A trombone slides down with the whole suit.</i
+          >
+        </p>
+        <p>
+          <b>Pip</b> That jump was two and a half seconds ago. He’d taken every photograph. He wasn’t in a
+          single one. So I borrowed his camera. And set the timer.
+        </p>
+        <p>
+          <i
+            >The dads catch a step, spring up and cross together. The camera clicks. Six Dads in a
+            Caterpillar. Play free in your browser.</i
+          >
+        </p>
+      </details>
+    </dialog>
+    <dialog id="lightbox" aria-labelledby="photo-title">
+      <div class="dialog-head">
+        <h2 id="photo-title">The sack race</h2>
+        <button class="round close" aria-label="Close photo" autofocus>
+          <svg aria-hidden="true"><use href="assets/icons.svg#x" /></svg>
+        </button>
+      </div>
+      <img width="1600" height="900" alt="" />
+    </dialog>
+    <script type="module" src="field.js"></script>
+  </body>
+</html>

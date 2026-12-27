@@ -1,0 +1,21 @@
+@font-face {
+  font-family: Lilita;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/lilita.woff2') format('woff2');
+}
+@font-face {
+  font-family: Kalam;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./fonts/kalam.woff2') format('woff2');
+}
+@font-face {
+  font-family: Nunito;
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('./fonts/nunito.woff2') format('woff2');
+}

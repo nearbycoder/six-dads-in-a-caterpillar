@@ -1,0 +1,14 @@
+{
+  "name": "Six Dads in a Caterpillar",
+  "short_name": "Six Dads",
+  "description": "One player, twelve shoes and a race that only ends when the last shoe crosses.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#8ad0e2",
+  "theme_color": "#102843",
+  "icons": [
+    { "src": "../assets/img/camera-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "../assets/img/camera-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
