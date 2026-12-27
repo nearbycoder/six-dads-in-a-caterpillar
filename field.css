@@ -954,6 +954,35 @@ dialog img {
   border-radius: 4px;
   background: #071625;
 }
+#cinema .original {
+  display: inline-block;
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 900;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+#cinema .original:hover {
+  color: var(--gold);
+}
+@media (min-width: 560px) {
+  #cinema .original {
+    float: right;
+  }
+  #cinema summary {
+    width: fit-content;
+  }
+}
+@media (max-width: 559px) {
+  #cinema video {
+    max-height: calc(94dvh - 152px);
+  }
+}
+@media (max-width: 680px), (max-height: 500px) {
+  #cinema video:not(:fullscreen)::cue {
+    font-size: clamp(11px, min(3.1vw, 4vh), 18px);
+  }
+}
 details {
   margin-top: 12px;
   font-size: 16px;
