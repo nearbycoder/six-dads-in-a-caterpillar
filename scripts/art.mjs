@@ -35,6 +35,21 @@ for (const size of [64, 180, 192, 512]) {
     .png()
     .toFile(fileURLToPath(new URL('camera-' + size + '.png', images)));
 }
+// iOS and Android's masked icons need an opaque square with room around the camera.
+for (const [name, size, inner] of [
+  ['touch-180', 180, 160],
+  ['maskable-512', 512, 370],
+]) {
+  const camera = await sharp(fileURLToPath(new URL('art/kit.png', root)))
+    .extract({ left: 512, top: 512, width: 512, height: 512 })
+    .resize(inner)
+    .png()
+    .toBuffer();
+  await sharp({ create: { width: size, height: size, channels: 3, background: '#102843' } })
+    .composite([{ input: camera }])
+    .png()
+    .toFile(fileURLToPath(new URL('camera-' + name + '.png', images)));
+}
 for (const [pkg, source, output] of [
   ['@fontsource/lilita-one', 'lilita-one-latin-400-normal', 'lilita'],
   ['@fontsource-variable/nunito', 'nunito-latin-wght-normal', 'nunito'],
