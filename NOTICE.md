@@ -49,7 +49,7 @@ The featured voice preview is [Pip’s 3.50-second line](site/assets/audio/that-
 
 ## Third-party notices
 
-- [Blood](https://blood-lang.org/) 0.0.24 by Anomaly compiled the race into WebAssembly. The compiler is a build dependency. Its [MIT license](site/assets/licenses/blood/LICENSE), [third-party notices](site/assets/licenses/blood/THIRD-PARTY-NOTICES.md) and [Unicode license](site/assets/licenses/blood/UNICODE-LICENSE.txt) accompany the binary.
+- [Blood](https://blood-lang.org/) 0.0.28 by Anomaly compiled the race into WebAssembly. The compiler is a build dependency. Its [MIT license](site/assets/licenses/blood/LICENSE), [third-party notices](site/assets/licenses/blood/THIRD-PARTY-NOTICES.md) and [Unicode license](site/assets/licenses/blood/UNICODE-LICENSE.txt) accompany the binary.
 - [Lilita One](site/assets/fonts/lilita-OFL.txt) by Juan Montoreano, [Nunito](site/assets/fonts/nunito-OFL.txt) by the Nunito Project Authors and [Kalam](site/assets/fonts/kalam-OFL.txt) by Indian Type Foundry are distributed under the SIL Open Font License 1.1. Latin WOFF2 files come from the Fontsource packages pinned in [package-lock.json](package-lock.json). The game serves them locally.
 - The GitHub mark in [the icon sheet](site/assets/icons.svg) identifies links to the project repository. It is a trademark of GitHub, Inc. and is excluded from the project licenses.
 - Playwright, axe-core, sharp, Prettier, Node.js and FFmpeg are development tools. Their licenses remain with their respective authors. No external analytics, ad code or hosted font service runs in the game.

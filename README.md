@@ -41,7 +41,7 @@ Open [the programme](http://127.0.0.1:4173/) or [play directly](http://127.0.0.1
 
 ## Build and test
 
-Use [Blood](https://blood-lang.org/) **0.0.24**, Bash and a recent Node.js release. Development used Node 26.11.1 and npm 12. The wrapper defaults to `~/.blood/toolchains/v0.0.24/blood`. Set `BLOOD_BIN` to an absolute path for another installation of that version. The build uses a per-project compiler cache and leaves the system toolchain selection alone.
+Use [Blood](https://blood-lang.org/) **0.0.28**, Bash and a recent Node.js release. Development used Node 26.11.1 and npm 12. The wrapper defaults to `~/.blood/toolchains/v0.0.28/blood`. Set `BLOOD_BIN` to an absolute path for another installation of that version. The build uses a per-project compiler cache and leaves the system toolchain selection alone.
 
 ```sh
 npm ci
